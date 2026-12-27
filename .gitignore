@@ -1,0 +1,10 @@
+# binaries and test output
+/go-text-lint
+*.test
+*.out
+
+# local data mounted by docker-compose
+/data/
+
+# runtime dictionary additions
+user_dict.txt
