@@ -1,0 +1,50 @@
+# Local / self-hosted deployment.
+#
+#   docker compose up -d                          # rules only (AI_PROVIDER=none)
+#   AI_PROVIDER=ollama docker compose up -d       # Ollama running on the host
+#   AI_PROVIDER=ollama OLLAMA_ENDPOINT=http://ollama:11434 \
+#     docker compose --profile ollama up -d       # Ollama in a container too
+#
+# Files under ./data can be inspected with POST /inspect-file {"path": "..."}.
+services:
+  go-text-lint:
+    build:
+      context: .
+      args:
+        VERSION: ${VERSION:-0.1.0}
+    image: go-text-lint:local
+    restart: unless-stopped
+    ports:
+      # Bound to localhost only: the API is meant for this machine.
+      - "127.0.0.1:${PORT:-8080}:8080"
+      - "127.0.0.1:${MCP_HOST_PORT:-8081}:8081"
+    environment:
+      AI_PROVIDER: ${AI_PROVIDER:-none}
+      OLLAMA_ENDPOINT: ${OLLAMA_ENDPOINT:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      ENABLE_MCP: "true"
+      MCP_PORT: "8081"
+      MCP_TOKEN: ${MCP_TOKEN:-}
+      FILE_ROOT: /data
+      USER_DICT_PATH: /dict/user_dict.txt
+    volumes:
+      - ./data:/data:ro
+      - dict:/dict
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ollama"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama:/root/.ollama
+
+volumes:
+  dict:
+  ollama:

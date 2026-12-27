@@ -1,0 +1,9 @@
+.git
+.github
+*.test
+*.out
+/go-text-lint
+/data
+Dockerfile
+docker-compose.yml
+cloudrun.yaml

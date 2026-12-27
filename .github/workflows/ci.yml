@@ -1,0 +1,35 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: gofmt
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then echo "$unformatted"; exit 1; fi
+      - run: go vet ./...
+      - run: go test -race ./...
+      - run: go build -o go-text-lint ./server
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t go-text-lint:ci .
+      - name: smoke test
+        run: |
+          docker run -d --name gtl -p 8080:8080 go-text-lint:ci
+          for i in $(seq 1 20); do curl -fs localhost:8080/health && break; sleep 0.5; done
+          curl -fs -X POST localhost:8080/inspect -d '{"text":"この文字は选です"}' | grep -q '"corrected":"この文字は選です"'
